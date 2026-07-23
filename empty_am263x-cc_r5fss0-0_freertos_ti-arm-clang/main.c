@@ -20,8 +20,6 @@ StaticTask_t gMainTaskObj;
 
 TaskHandle_t gMainTask;
 
-void adc_soc_software_main(void *args);
-
 void empty_main(void *args);
 
 void freertos_main(void *args)

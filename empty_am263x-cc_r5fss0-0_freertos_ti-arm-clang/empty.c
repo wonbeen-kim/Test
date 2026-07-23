@@ -34,13 +34,14 @@ uint32_t pinNum;
 const uint32_t adcBaseAddr = CONFIG_ADC0_BASE_ADDR;
 
 
+UART_Transaction gUartTransaction;
+
+
 void uartPrintAdcValue(uint32_t adcValue)
 {
     char uartTxBuffer[UART_TX_BUFFER_SIZE];
 
     int32_t messageLength;
-
-    UART_Transaction uartTransaction;
 
 
     messageLength = snprintf(
@@ -53,18 +54,17 @@ void uartPrintAdcValue(uint32_t adcValue)
 
     if (messageLength > 0)
     {
-        UART_Transaction_init(&uartTransaction);
 
-        uartTransaction.buf =
+        gUartTransaction.buf =
             (void *)uartTxBuffer;
 
-        uartTransaction.count =
+        gUartTransaction.count =
             (uint32_t)messageLength;
 
 
         UART_write(
             gUartHandle[CONFIG_UART_CONSOLE],
-            &uartTransaction
+            &gUartTransaction
         );
     }
 }
@@ -81,7 +81,13 @@ void empty_main(void *args)
     Board_driversOpen();
 
 
+    UART_Transaction_init(
+        &gUartTransaction
+    );
+
+
     DebugP_log("[ADC Test] Starting ...\r\n");
+
 
     ADC_setInterruptSource(
         adcBaseAddr,
@@ -143,7 +149,6 @@ void empty_main(void *args)
     {
         if (gAdcRequest == 1U)
         {
-
             gAdcRequest = 0U;
 
 
@@ -180,7 +185,6 @@ void empty_main(void *args)
             }
             else
             {
-
                 gAdcValue = ADC_readResult(
                     CONFIG_ADC0_RESULT_BASE_ADDR,
                     ADC_SOC_NUMBER0
@@ -201,7 +205,6 @@ void empty_main(void *args)
     }
 
 
-
     (void)RTI_counterDisable(
         CONFIG_RTI0_BASE_ADDR,
         RTI_TMR_CNT_BLK_INDEX_0
@@ -211,6 +214,7 @@ void empty_main(void *args)
     DebugP_log(
         "[RTI LED Blink Test] Timer Stopped ...\r\n"
     );
+
 
     DebugP_log(
         "[RTI LED Blink Test] Passed!!\r\n"
@@ -224,7 +228,6 @@ void empty_main(void *args)
 
 void rtiEvent0(void)
 {
-
     if (gLedState == LED_ON)
     {
         GPIO_pinWriteLow(
@@ -243,7 +246,6 @@ void rtiEvent0(void)
 
         gLedState = LED_ON;
     }
-
 
 
     gBlinkCount++;

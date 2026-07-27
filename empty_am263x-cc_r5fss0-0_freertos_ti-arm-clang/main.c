@@ -23,7 +23,7 @@ TaskHandle_t gMainTask;
 void adcPollingTask(void *args);
 
 int main(void)
-{
+ {
 
 System_init();
 Board_init();

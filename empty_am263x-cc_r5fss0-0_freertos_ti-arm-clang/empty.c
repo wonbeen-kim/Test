@@ -17,8 +17,6 @@
 #define LED_ON              (0x01U)
 #define LED_OFF             (0x00U)
 #define LED_BLINK_COUNT     (10U)
-
-#define ADC_TIMEOUT_COUNT   (1000000U)
 #define UART_TX_BUFFER_SIZE (64U)
 
 
@@ -72,8 +70,6 @@ void uartPrintAdcValue(uint32_t adcValue)
 
 void adcPollingTask(void *args)
 {
-    uint32_t timeout;
-
     (void)args;
 
 
@@ -164,43 +160,27 @@ void adcPollingTask(void *args)
             );
 
 
-            timeout = ADC_TIMEOUT_COUNT;
-
-
-            while ((ADC_getInterruptStatus(
-                        adcBaseAddr,
-                        ADC_INT_NUMBER1
-                    ) == false) &&
-                   (timeout > 0U))
+            while (ADC_getInterruptStatus(
+                       adcBaseAddr,
+                       ADC_INT_NUMBER1
+                   ) == false)
             {
-                timeout--;
+
             }
 
+            gAdcValue = ADC_readResult(
+                CONFIG_ADC0_RESULT_BASE_ADDR,
+                ADC_SOC_NUMBER0
+            );
 
-            if (timeout == 0U)
-            {
-                DebugP_log(
-                    "[ADC Test] Conversion timeout\r\n"
-                );
-            }
-            else
-            {
-                gAdcValue = ADC_readResult(
-                    CONFIG_ADC0_RESULT_BASE_ADDR,
-                    ADC_SOC_NUMBER0
-                );
+            ADC_clearInterruptStatus(
+                adcBaseAddr,
+                ADC_INT_NUMBER1
+            );
 
-
-                ADC_clearInterruptStatus(
-                    adcBaseAddr,
-                    ADC_INT_NUMBER1
-                );
-
-
-                uartPrintAdcValue(
-                    gAdcValue
-                );
-            }
+            uartPrintAdcValue(
+                gAdcValue
+            );
         }
     }
 

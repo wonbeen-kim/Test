@@ -70,7 +70,7 @@ void uartPrintAdcValue(uint32_t adcValue)
 }
 
 
-void empty_main(void *args)
+void adcPollingTask(void *args)
 {
     uint32_t timeout;
 

@@ -20,7 +20,7 @@ StaticTask_t gMainTaskObj;
 
 TaskHandle_t gMainTask;
 
-void empty_main(void *args);
+void adcPollingTask(void *args);
 
 int main(void)
 {
@@ -31,7 +31,7 @@ Board_init();
 
 gMainTask =
     xTaskCreateStatic(
-        empty_main,
+        adcPollingTask,
         "adc_polling_task",
         MAIN_TASK_SIZE,
         NULL,

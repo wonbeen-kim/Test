@@ -223,6 +223,8 @@ void empty_main(void *args)
 
     Board_driversClose();
     Drivers_close();
+
+    vTaskDelete(NULL);
 }
 
 

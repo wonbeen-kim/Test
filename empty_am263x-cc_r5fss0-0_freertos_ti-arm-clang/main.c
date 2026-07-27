@@ -22,17 +22,6 @@ TaskHandle_t gMainTask;
 
 void empty_main(void *args);
 
-void freertos_main(void *args)
-{
-    (void)args;
-
-empty_main(NULL);
-
-
-vTaskDelete(NULL);
-
-}
-
 int main(void)
 {
 
@@ -42,13 +31,14 @@ Board_init();
 
 gMainTask =
     xTaskCreateStatic(
-        freertos_main,
-        "freertos_main",
+        empty_main,
+        "adc_polling_task",
         MAIN_TASK_SIZE,
         NULL,
         MAIN_TASK_PRI,
         gMainTaskStack,
-        &gMainTaskObj);
+        &gMainTaskObj
+    );
 
 
 configASSERT(gMainTask != NULL);

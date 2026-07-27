@@ -1,5 +1,9 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <FreeRTOS.h>
+#include <task.h>
+#include <queue.h>
+#include <semphr.h>
 
 #include <drivers/gpio.h>
 #include <drivers/rti.h>
@@ -30,6 +34,16 @@ uint32_t gpioBaseAddr;
 uint32_t pinNum;
 
 const uint32_t adcBaseAddr = CONFIG_ADC0_BASE_ADDR;
+
+#define ADC_QUEUE_LENGTH   (10U)
+#define ADC_QUEUE_ITEM_SIZE (sizeof(uint32_t))
+
+StaticQueue_t gAdcQueueObj;
+QueueHandle_t gAdcQueue;
+
+uint8_t gAdcQueueStorage[
+    ADC_QUEUE_LENGTH * ADC_QUEUE_ITEM_SIZE
+];
 
 
 UART_Transaction gUartTransaction;
@@ -76,6 +90,20 @@ void adcPollingTask(void *args)
     Drivers_open();
     Board_driversOpen();
 
+    gAdcQueue =
+        xQueueCreateStatic(
+            ADC_QUEUE_LENGTH,
+            ADC_QUEUE_ITEM_SIZE,
+            gAdcQueueStorage,
+            &gAdcQueueObj
+        );
+
+    configASSERT(gAdcQueue != NULL);
+
+    vQueueAddToRegistry(
+        gAdcQueue,
+        "ADC Queue"
+    );
 
     UART_Transaction_init(
         &gUartTransaction

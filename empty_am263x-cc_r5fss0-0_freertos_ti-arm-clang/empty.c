@@ -136,6 +136,18 @@ void adcPollingTask(void *args)
         &gUartTransaction
     );
 
+    gLoggerTask =
+        xTaskCreateStatic(
+            loggerTask,
+            "Logger Task",
+            LOGGER_TASK_SIZE,
+            NULL,
+            LOGGER_TASK_PRI,
+            gLoggerTaskStack,
+            &gLoggerTaskObj
+        );
+
+    configASSERT(gLoggerTask != NULL);
 
     DebugP_log("[ADC Test] Starting ...\r\n");
 
@@ -233,9 +245,16 @@ void adcPollingTask(void *args)
                 ADC_INT_NUMBER1
             );
 
-            uartPrintAdcValue(
-                gAdcValue
-            );
+            if (xQueueSend(
+                    gAdcQueue,
+                    &gAdcValue,
+                    portMAX_DELAY
+                ) != pdPASS)
+            {
+                DebugP_log(
+                    "[ADC Test] Queue Send Failed\r\n"
+                );
+            }
         }
     }
 
@@ -256,8 +275,8 @@ void adcPollingTask(void *args)
     );
 
 
-    Board_driversClose();
-    Drivers_close();
+/*    Board_driversClose();
+    Drivers_close();*/
 
     vTaskDelete(NULL);
 }

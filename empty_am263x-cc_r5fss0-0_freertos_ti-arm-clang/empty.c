@@ -48,6 +48,15 @@ uint8_t gAdcQueueStorage[
 
 UART_Transaction gUartTransaction;
 
+#define LOGGER_TASK_PRI   (2U)
+#define LOGGER_TASK_SIZE  (1024U)
+
+StackType_t gLoggerTaskStack[LOGGER_TASK_SIZE]
+    __attribute__((aligned(32)));
+
+StaticTask_t gLoggerTaskObj;
+TaskHandle_t gLoggerTask;
+
 
 void uartPrintAdcValue(uint32_t adcValue)
 {
@@ -81,6 +90,24 @@ void uartPrintAdcValue(uint32_t adcValue)
     }
 }
 
+void loggerTask(void *args)
+{
+    uint32_t adcValue;
+
+    (void)args;
+
+    while (1)
+    {
+        if (xQueueReceive(
+                gAdcQueue,
+                &adcValue,
+                portMAX_DELAY
+            ) == pdPASS)
+        {
+            uartPrintAdcValue(adcValue);
+        }
+    }
+}
 
 void adcPollingTask(void *args)
 {

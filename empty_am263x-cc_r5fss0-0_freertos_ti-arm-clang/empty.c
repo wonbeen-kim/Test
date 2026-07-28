@@ -28,8 +28,6 @@ volatile uint32_t gLedState;
 volatile uint32_t gBlinkCount;
 volatile uint32_t gAdcRequest;
 
-uint32_t gAdcValue;
-
 uint32_t gpioBaseAddr;
 uint32_t pinNum;
 
@@ -56,6 +54,15 @@ StackType_t gLoggerTaskStack[LOGGER_TASK_SIZE]
 
 StaticTask_t gLoggerTaskObj;
 TaskHandle_t gLoggerTask;
+
+#define SAMPLER_TASK_PRI   (3U)
+#define SAMPLER_TASK_SIZE  (1024U)
+
+StackType_t gSamplerTaskStack[SAMPLER_TASK_SIZE]
+    __attribute__((aligned(32)));
+
+StaticTask_t gSamplerTaskObj;
+TaskHandle_t gSamplerTask;
 
 
 void uartPrintAdcValue(uint32_t adcValue)
@@ -109,6 +116,83 @@ void loggerTask(void *args)
     }
 }
 
+void samplerTask(void *args)
+{
+    uint32_t adcValue;
+
+    (void)args;
+
+    while (1)
+    {
+        if (gAdcRequest == 1U)
+        {
+            gAdcRequest = 0U;
+
+            ADC_clearInterruptStatus(
+                adcBaseAddr,
+                ADC_INT_NUMBER1
+            );
+
+            ADC_forceSOC(
+                adcBaseAddr,
+                ADC_SOC_NUMBER0
+            );
+
+            while (ADC_getInterruptStatus(
+                       adcBaseAddr,
+                       ADC_INT_NUMBER1
+                   ) == false)
+            {
+
+            }
+
+            adcValue = ADC_readResult(
+                CONFIG_ADC0_RESULT_BASE_ADDR,
+                ADC_SOC_NUMBER0
+            );
+
+            ADC_clearInterruptStatus(
+                adcBaseAddr,
+                ADC_INT_NUMBER1
+            );
+
+            if (xQueueSend(
+                    gAdcQueue,
+                    &adcValue,
+                    portMAX_DELAY
+                ) != pdPASS)
+            {
+                DebugP_log(
+                    "[ADC Test] Queue Send Failed\r\n"
+                );
+            }
+
+            if (gBlinkCount >= LED_BLINK_COUNT)
+            {
+                break;
+            }
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(1U));
+    }
+
+    (void)RTI_counterDisable(
+        CONFIG_RTI0_BASE_ADDR,
+        RTI_TMR_CNT_BLK_INDEX_0
+    );
+
+    DebugP_log(
+        "[RTI LED Blink Test] Timer Stopped ...\r\n"
+    );
+
+    DebugP_log(
+        "[RTI LED Blink Test] Passed!!\r\n"
+    );
+
+    vTaskDelete(NULL);
+}
+
+
 void adcPollingTask(void *args)
 {
     (void)args;
@@ -148,6 +232,19 @@ void adcPollingTask(void *args)
         );
 
     configASSERT(gLoggerTask != NULL);
+
+    gSamplerTask =
+        xTaskCreateStatic(
+            samplerTask,
+            "Sampler Task",
+            SAMPLER_TASK_SIZE,
+            NULL,
+            SAMPLER_TASK_PRI,
+            gSamplerTaskStack,
+            &gSamplerTaskObj
+        );
+
+    configASSERT(gSamplerTask != NULL);
 
     DebugP_log("[ADC Test] Starting ...\r\n");
 
@@ -207,76 +304,6 @@ void adcPollingTask(void *args)
         "[RTI LED Blink Test] Timer Started ...\r\n"
     );
 
-
-    while (gBlinkCount < LED_BLINK_COUNT)
-    {
-        if (gAdcRequest == 1U)
-        {
-            gAdcRequest = 0U;
-
-
-            ADC_clearInterruptStatus(
-                adcBaseAddr,
-                ADC_INT_NUMBER1
-            );
-
-
-            ADC_forceSOC(
-                adcBaseAddr,
-                ADC_SOC_NUMBER0
-            );
-
-
-            while (ADC_getInterruptStatus(
-                       adcBaseAddr,
-                       ADC_INT_NUMBER1
-                   ) == false)
-            {
-
-            }
-
-            gAdcValue = ADC_readResult(
-                CONFIG_ADC0_RESULT_BASE_ADDR,
-                ADC_SOC_NUMBER0
-            );
-
-            ADC_clearInterruptStatus(
-                adcBaseAddr,
-                ADC_INT_NUMBER1
-            );
-
-            if (xQueueSend(
-                    gAdcQueue,
-                    &gAdcValue,
-                    portMAX_DELAY
-                ) != pdPASS)
-            {
-                DebugP_log(
-                    "[ADC Test] Queue Send Failed\r\n"
-                );
-            }
-        }
-    }
-
-
-    (void)RTI_counterDisable(
-        CONFIG_RTI0_BASE_ADDR,
-        RTI_TMR_CNT_BLK_INDEX_0
-    );
-
-
-    DebugP_log(
-        "[RTI LED Blink Test] Timer Stopped ...\r\n"
-    );
-
-
-    DebugP_log(
-        "[RTI LED Blink Test] Passed!!\r\n"
-    );
-
-
-/*    Board_driversClose();
-    Drivers_close();*/
 
     vTaskDelete(NULL);
 }

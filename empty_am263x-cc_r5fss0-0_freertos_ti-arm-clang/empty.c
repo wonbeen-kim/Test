@@ -44,8 +44,6 @@ uint8_t gAdcQueueStorage[
 ];
 
 
-UART_Transaction gUartTransaction;
-
 #define LOGGER_TASK_PRI   (2U)
 #define LOGGER_TASK_SIZE  (1024U)
 
@@ -65,12 +63,13 @@ StaticTask_t gSamplerTaskObj;
 TaskHandle_t gSamplerTask;
 
 
-void uartPrintAdcValue(uint32_t adcValue)
+void uartPrintAdcValue(
+    UART_Transaction *uartTransaction,
+    uint32_t adcValue
+)
 {
     char uartTxBuffer[UART_TX_BUFFER_SIZE];
-
     int32_t messageLength;
-
 
     messageLength = snprintf(
         uartTxBuffer,
@@ -79,20 +78,17 @@ void uartPrintAdcValue(uint32_t adcValue)
         adcValue
     );
 
-
     if (messageLength > 0)
     {
-
-        gUartTransaction.buf =
+        uartTransaction->buf =
             (void *)uartTxBuffer;
 
-        gUartTransaction.count =
+        uartTransaction->count =
             (uint32_t)messageLength;
-
 
         UART_write(
             gUartHandle[CONFIG_UART_CONSOLE],
-            &gUartTransaction
+            uartTransaction
         );
     }
 }
@@ -100,8 +96,13 @@ void uartPrintAdcValue(uint32_t adcValue)
 void loggerTask(void *args)
 {
     uint32_t adcValue;
+    UART_Transaction uartTransaction;
 
     (void)args;
+
+    UART_Transaction_init(
+        &uartTransaction
+    );
 
     while (1)
     {
@@ -111,7 +112,10 @@ void loggerTask(void *args)
                 portMAX_DELAY
             ) == pdPASS)
         {
-            uartPrintAdcValue(adcValue);
+            uartPrintAdcValue(
+                &uartTransaction,
+                adcValue
+            );
         }
     }
 }
@@ -216,9 +220,6 @@ void adcPollingTask(void *args)
         "ADC Queue"
     );
 
-    UART_Transaction_init(
-        &gUartTransaction
-    );
 
     gLoggerTask =
         xTaskCreateStatic(

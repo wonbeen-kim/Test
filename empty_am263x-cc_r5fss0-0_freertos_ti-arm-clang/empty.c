@@ -128,28 +128,11 @@ void samplerTask(void *args)
 
     while (1)
     {
-        if (gAdcRequest == 1U)
-        {
-            gAdcRequest = 0U;
-
-            ADC_clearInterruptStatus(
+        if (ADC_getInterruptStatus(
                 adcBaseAddr,
                 ADC_INT_NUMBER1
-            );
-
-            ADC_forceSOC(
-                adcBaseAddr,
-                ADC_SOC_NUMBER0
-            );
-
-            while (ADC_getInterruptStatus(
-                       adcBaseAddr,
-                       ADC_INT_NUMBER1
-                   ) == false)
-            {
-
-            }
-
+            ) == true)
+        {
             adcValue = ADC_readResult(
                 CONFIG_ADC0_RESULT_BASE_ADDR,
                 ADC_SOC_NUMBER0
@@ -195,7 +178,6 @@ void samplerTask(void *args)
 
     vTaskDelete(NULL);
 }
-
 
 void adcPollingTask(void *args)
 {
@@ -331,9 +313,10 @@ void rtiEvent0(void)
         gLedState = LED_ON;
     }
 
-
     gBlinkCount++;
 
-
-    gAdcRequest = 1U;
+    ADC_forceSOC(
+        adcBaseAddr,
+        ADC_SOC_NUMBER0
+    );
 }
